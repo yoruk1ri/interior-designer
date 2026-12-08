@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from django.core.management.utils import get_random_secret_key
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # .env faylni yuklash (oddiy, tashqi kutubxonasiz)
@@ -12,10 +14,24 @@ if _env_file.exists():
             _k, _v = _line.split('=', 1)
             os.environ.setdefault(_k.strip(), _v.strip())
 
-SECRET_KEY = 'django-insecure-k=05#28%3k7#3$@&n2k(*^%82!n(x^7&o@!k_3)2u5'
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'False').lower() in ('1', 'true', 'yes')
 
-ALLOWED_HOSTS = ['*']
+# Maxfiy kalit faqat muhit o'zgaruvchisidan olinadi.
+# O'rnatilmagan bo'lsa, vaqtinchalik tasodifiy kalit yaratiladi (har restartda sessiyalar yangilanadi).
+SECRET_KEY = os.environ.get('SECRET_KEY') or get_random_secret_key()
+
+ALLOWED_HOSTS = [
+    h.strip()
+    for h in os.environ.get('ALLOWED_HOSTS', 'localhost,127.0.0.1,.up.railway.app').split(',')
+    if h.strip()
+]
+
+# Productionda (Railway HTTPS proksi ortida) xavfsiz cookie'lar
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # Railway / production domenlari uchun CSRF himoyasi
 CSRF_TRUSTED_ORIGINS = [
